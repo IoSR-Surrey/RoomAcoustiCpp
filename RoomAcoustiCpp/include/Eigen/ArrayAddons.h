@@ -17,13 +17,22 @@ static constexpr int array_size() {
         ? 0 : (RowsAtCompileTime == 1 ? ColsAtCompileTime : RowsAtCompileTime);
 }
 EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Array(const std::array<Scalar, array_size()>& values)
-#else
-EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Array(const std::array<Scalar, RowsAtCompileTime == 1 ? ColsAtCompileTime : RowsAtCompileTime>& values)
-#endif
     requires (RowsAtCompileTime != Eigen::Dynamic &&
             ColsAtCompileTime != Eigen::Dynamic &&
             (RowsAtCompileTime == 1 || ColsAtCompileTime == 1))
     : Eigen::Array<Scalar, RowsAtCompileTime, ColsAtCompileTime>(RowsAtCompileTime, ColsAtCompileTime)
+#else
+// SFINAE (enable_if) instead of a trailing requires-clause: GCC 15 ICEs on the
+// requires form here, and enable_if also defers the array-size computation until
+// the constructor is actually used (avoiding size_t(-1) for Dynamic arrays).
+template <std::size_t N,
+          std::enable_if_t<RowsAtCompileTime != Eigen::Dynamic &&
+                           ColsAtCompileTime != Eigen::Dynamic &&
+                           (RowsAtCompileTime == 1 || ColsAtCompileTime == 1) &&
+                           N == static_cast<std::size_t>(RowsAtCompileTime == 1 ? ColsAtCompileTime : RowsAtCompileTime), int> = 0>
+EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Array(const std::array<Scalar, N>& values)
+    : Eigen::Array<Scalar, RowsAtCompileTime, ColsAtCompileTime>(RowsAtCompileTime, ColsAtCompileTime)
+#endif
 {
     static_assert(ColsAtCompileTime != Eigen::Dynamic && RowsAtCompileTime != Eigen::Dynamic,
         "This constructor is only for fixed sized arrays.");

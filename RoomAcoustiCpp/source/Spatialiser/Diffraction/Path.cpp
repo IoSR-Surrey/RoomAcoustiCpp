@@ -36,7 +36,7 @@ namespace RAC
 			{
 				Vec3 k = (data->point - mEdge.GetEdgeCoord(data->z)).Normalised();
 				data->t = acos(k.dot(mEdge.GetEdgeNormal()));
-				data->rot = signbit(k.cross(mEdge.GetEdgeNormal()).dot(mEdge.GetEdgeVector()));
+				data->rot = std::signbit(k.cross(mEdge.GetEdgeNormal()).dot(mEdge.GetEdgeVector()));
 			}
 
 			////////////////////////////////////////

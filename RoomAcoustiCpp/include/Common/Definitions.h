@@ -11,6 +11,7 @@
 #include <atomic>
 #include <memory>
 #include <cassert>
+#include <cfloat>	// DBL_MIN (included transitively by MSVC, but not by GCC/Clang)
 
 // Common headers
 #include "Common/Types.h"
