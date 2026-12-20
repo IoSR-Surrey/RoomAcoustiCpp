@@ -7,6 +7,16 @@
 
 #pragma once
 
+// Neutralise MSVC-only keywords when built with a non-MSVC compiler (e.g. GCC/Clang on macOS).
+#if !defined(_MSC_VER)
+#  ifndef __declspec
+#    define __declspec(x)
+#  endif
+#  ifndef __cdecl
+#    define __cdecl
+#  endif
+#endif
+
 #if defined(_OPENMP_LLVM_RUNTIME)
 
 #include <omp_llvm.h>
