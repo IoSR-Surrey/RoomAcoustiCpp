@@ -102,7 +102,29 @@ target_compile_definitions(RoomAcoustiCpp PRIVATE
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(RoomAcoustiCpp PRIVATE
         $<$<COMPILE_LANGUAGE:CXX>:-fpermissive> -Wno-narrowing -fopenmp)
-    target_link_options(RoomAcoustiCpp PRIVATE -fopenmp)
+
+    # Statically link the GCC runtimes (libstdc++, libgcc, libgomp) so the
+    # distributed plugin depends only on /usr/lib/libSystem and does NOT require a
+    # Homebrew GCC install on the target machine. Disable for a quick Editor-only
+    # build on a machine that already has GCC.
+    option(RAC_STATIC_GCC_RUNTIME "Statically link GCC runtimes into the plugin" ON)
+    if (RAC_STATIC_GCC_RUNTIME)
+        # Apple's linker has no -Bstatic / -l:libgomp.a, so link the OpenMP runtime
+        # as the static archive at the absolute path GCC reports, and drop the
+        # dynamic -fopenmp from the link line.
+        execute_process(
+            COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libgomp.a
+            OUTPUT_VARIABLE RAC_LIBGOMP_A OUTPUT_STRIP_TRAILING_WHITESPACE)
+        target_link_options(RoomAcoustiCpp PRIVATE -static-libstdc++ -static-libgcc)
+        if (IS_ABSOLUTE "${RAC_LIBGOMP_A}" AND EXISTS "${RAC_LIBGOMP_A}")
+            target_link_libraries(RoomAcoustiCpp PRIVATE "${RAC_LIBGOMP_A}")
+        else()
+            message(WARNING "libgomp.a not found (${RAC_LIBGOMP_A}); falling back to dynamic OpenMP")
+            target_link_options(RoomAcoustiCpp PRIVATE -fopenmp)
+        endif()
+    else()
+        target_link_options(RoomAcoustiCpp PRIVATE -fopenmp)
+    endif()
 endif()
 
 # Export all symbols (the extern "C" API uses an empty EXPORT macro on non-Windows,
